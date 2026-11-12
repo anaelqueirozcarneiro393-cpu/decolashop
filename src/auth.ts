@@ -911,30 +911,52 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
 
             let isVerifiedPaid = !!matchedSale;
 
-            // Se ainda não temos confirmação local, consulta a API da SigiloPay se houver transactionId
+            // Se ainda não temos confirmação local, consulta a API do Gateway ativo/utilizado se houver transactionId
             if (!isVerifiedPaid && pendingTx?.transactionId) {
               try {
-                const sigiloBase = process.env.SIGILOPAY_BASE_URL || "https://app.sigilopay.com.br";
-                const pubKey = process.env.SIGILOPAY_PUBLIC_KEY || "kaiofredy2908_1cmq6fd3bmq2s24u";
-                const secKey = process.env.SIGILOPAY_SECRET_KEY || "tzlk0xxe8t4dybi2t0o1udw1ckczp01a4a9hbgptalozcan5hh0r59qw41seo3ze";
-
-                let checkRes = await fetch(`${sigiloBase}/api/v1/gateway/transactions?id=${encodeURIComponent(pendingTx.transactionId)}`, {
-                  headers: { 'x-public-key': pubKey, 'x-secret-key': secKey }
-                });
-                if (!checkRes.ok) {
-                  checkRes = await fetch(`${sigiloBase}/api/v1/gateway/transactions?clientIdentifier=${encodeURIComponent(pendingTx.transactionId)}`, {
+                const gw = pendingTx?.gateway || 'cnpay';
+                if (gw === 'cnpay') {
+                  const cnBase = process.env.CNPAY_BASE_URL || 'https://painel.appcnpay.com/api/v1';
+                  const pubKey = process.env.CNPAY_PUBLIC_KEY || 'iamironman2001m_fo5jmrxbcscjli5u';
+                  const secKey = process.env.CNPAY_SECRET_KEY || 'wucvyumqql79c74kl08a94ezjeep8bbkg3a81ti3je2girowkxdvqby6czfz0j6n';
+                  let checkRes = await fetch(`${cnBase}/gateway/transactions?id=${encodeURIComponent(pendingTx.transactionId)}`, {
                     headers: { 'x-public-key': pubKey, 'x-secret-key': secKey }
                   });
-                }
-                if (checkRes.ok) {
-                  const txJson = await checkRes.json();
-                  const st = (txJson.status || "").toUpperCase();
-                  if (st === "PAID" || st === "APPROVED" || st === "COMPLETED" || st === "SETTLED") {
-                    isVerifiedPaid = true;
+                  if (!checkRes.ok) {
+                    checkRes = await fetch(`${cnBase}/gateway/transactions?clientIdentifier=${encodeURIComponent(pendingTx.transactionId)}`, {
+                      headers: { 'x-public-key': pubKey, 'x-secret-key': secKey }
+                    });
+                  }
+                  if (checkRes.ok) {
+                    const txJson = await checkRes.json();
+                    const st = (txJson.status || "").toUpperCase();
+                    if (st === "PAID" || st === "APPROVED" || st === "COMPLETED" || st === "SETTLED" || !!txJson.payedAt) {
+                      isVerifiedPaid = true;
+                    }
+                  }
+                } else {
+                  const sigiloBase = process.env.SIGILOPAY_BASE_URL || "https://app.sigilopay.com.br";
+                  const pubKey = process.env.SIGILOPAY_PUBLIC_KEY || "kaiofredy2908_1cmq6fd3bmq2s24u";
+                  const secKey = process.env.SIGILOPAY_SECRET_KEY || "tzlk0xxe8t4dybi2t0o1udw1ckczp01a4a9hbgptalozcan5hh0r59qw41seo3ze";
+
+                  let checkRes = await fetch(`${sigiloBase}/api/v1/gateway/transactions?id=${encodeURIComponent(pendingTx.transactionId)}`, {
+                    headers: { 'x-public-key': pubKey, 'x-secret-key': secKey }
+                  });
+                  if (!checkRes.ok) {
+                    checkRes = await fetch(`${sigiloBase}/api/v1/gateway/transactions?clientIdentifier=${encodeURIComponent(pendingTx.transactionId)}`, {
+                      headers: { 'x-public-key': pubKey, 'x-secret-key': secKey }
+                    });
+                  }
+                  if (checkRes.ok) {
+                    const txJson = await checkRes.json();
+                    const st = (txJson.status || "").toUpperCase();
+                    if (st === "PAID" || st === "APPROVED" || st === "COMPLETED" || st === "SETTLED") {
+                      isVerifiedPaid = true;
+                    }
                   }
                 }
-              } catch (sigErr) {
-                console.warn("[AUTH SELF-HEALING] Erro ao consultar SigiloPay:", sigErr);
+              } catch (gwErr) {
+                console.warn("[AUTH SELF-HEALING] Erro ao consultar Gateway:", gwErr);
               }
             }
 

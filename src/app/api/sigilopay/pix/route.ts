@@ -157,7 +157,7 @@ export async function POST(req: Request) {
 
     // CARREGA CONFIGURAÇÃO DINÂMICA DE GATEWAY (EXCLUSIVO: sigilopay, cnpay ou vpay)
     const gatewayConfig = await getGatewayConfig();
-    const activeGateway = gatewayConfig.activeGateway || 'sigilopay';
+    const activeGateway = gatewayConfig.activeGateway || 'cnpay';
     console.log(`[GATEWAY ROUTER] Gateway ativo configurado: [${activeGateway}] | Total: R$ ${numTotal} | Cliente: ${customer.email}`);
 
     // EXECUTOR DE GERAÇÃO POR GATEWAY
@@ -511,9 +511,19 @@ export async function POST(req: Request) {
     }
 
     if (!result.success || !result.qrCodeText) {
-      // Fallback supremo para nunca perder a venda
-      console.warn(`[EMERGENCY FALLBACK] Emitindo chave Pix de contingência.`);
-      result = await executeGateway('sigilopay');
+      console.warn(`[GATEWAY FALLBACK] Re-tentando emissão no gateway [${activeGateway}]...`);
+      result = await executeGateway(activeGateway || 'cnpay');
+    }
+
+    if (!result.success || !result.qrCodeText) {
+      console.error(`[GATEWAY ERROR] Falha ao gerar Pix no gateway ativo [${activeGateway}]:`, result.error);
+      return NextResponse.json(
+        { 
+          success: false, 
+          error: result.error || 'Não foi possível gerar a cobrança Pix no momento. Tente novamente em instantes.' 
+        }, 
+        { status: 502 }
+      );
     }
 
     const finalTxId = result.transactionId || transactionId;

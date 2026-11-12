@@ -92,8 +92,8 @@ export default function GatewaySwitcherModal({ isOpen, onClose }: GatewaySwitche
   const [testResult, setTestResult] = useState<{ [key: string]: { success: boolean; message: string } }>({});
 
   const [config, setConfig] = useState<GatewaySystemConfig | null>(null);
-  const [selectedActive, setSelectedActive] = useState<GatewayType>('sigilopay');
-  const [smartFailover, setSmartFailover] = useState(true);
+  const [selectedActive, setSelectedActive] = useState<GatewayType>('cnpay');
+  const [smartFailover, setSmartFailover] = useState(false);
   const [fallbackGateway, setFallbackGateway] = useState<GatewayType>('cnpay');
 
   // Credenciais SigiloPay
@@ -124,7 +124,7 @@ export default function GatewaySwitcherModal({ isOpen, onClose }: GatewaySwitche
       const data = await res.json();
       if (data.success && data.config) {
         setConfig(data.config);
-        setSelectedActive(data.config.activeGateway || 'sigilopay');
+        setSelectedActive(data.config.activeGateway || 'cnpay');
         setSmartFailover(Boolean(data.config.smartFailover));
         setFallbackGateway(data.config.fallbackGateway || 'cnpay');
 

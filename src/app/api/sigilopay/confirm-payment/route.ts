@@ -67,7 +67,7 @@ export async function POST(req: Request) {
     // Identifica transação pendente se existir para identificar o gateway utilizado
     const pendingTx = transactionId ? await dbGetPendingPix(transactionId) : null;
     const gatewayConfig = await getGatewayConfig();
-    const gatewayUsed = pendingTx?.gateway || gatewayConfig.activeGateway || 'sigilopay';
+    const gatewayUsed = pendingTx?.gateway || gatewayConfig.activeGateway || 'cnpay';
 
 
 
@@ -153,7 +153,7 @@ export async function POST(req: Request) {
             console.warn('[FINXPAY Confirm Error]:', e.message);
           }
         }
-      } else {
+      } else if (gatewayUsed === 'sigilopay') {
         const sigiloPublicKey = gatewayConfig.gateways.sigilopay.publicKey || process.env.SIGILOPAY_PUBLIC_KEY || 'kaiofredy2908_1cmq6fd3bmq2s24u';
         const sigiloSecretKey = gatewayConfig.gateways.sigilopay.secretKey || process.env.SIGILOPAY_SECRET_KEY || 'tzlk0xxe8t4dybi2t0o1udw1ckczp01a4a9hbgptalozcan5hh0r59qw41seo3ze';
         const sigiloBaseUrl = gatewayConfig.gateways.sigilopay.baseUrl || process.env.SIGILOPAY_BASE_URL || 'https://app.sigilopay.com.br';
@@ -182,7 +182,7 @@ export async function POST(req: Request) {
           return NextResponse.json({
             success: false,
             paid: false,
-            error: 'Transação não encontrada ou inválida na SigiloPay.'
+            error: 'Transação não encontrada ou inválida no gateway SigiloPay.'
           }, { status: 400 });
         }
       }

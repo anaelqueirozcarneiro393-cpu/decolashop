@@ -44,8 +44,8 @@ export interface GatewaySystemConfig {
 }
 
 const DEFAULT_CONFIG: GatewaySystemConfig = {
-  activeGateway: 'sigilopay',
-  smartFailover: true,
+  activeGateway: 'cnpay',
+  smartFailover: false,
   fallbackGateway: 'cnpay',
   lastSwitchedAt: new Date().toISOString(),
   switchedBy: 'Sistema',
@@ -96,7 +96,7 @@ export async function getGatewayConfig(): Promise<GatewaySystemConfig> {
       const validGateways: GatewayType[] = ['sigilopay', 'cnpay', 'vpay', 'finxpay'];
       const activeGateway: GatewayType = validGateways.includes(parsed.activeGateway) 
         ? parsed.activeGateway 
-        : 'sigilopay';
+        : 'cnpay';
       const fallbackGateway: GatewayType = validGateways.includes(parsed.fallbackGateway)
         ? parsed.fallbackGateway
         : 'cnpay';
