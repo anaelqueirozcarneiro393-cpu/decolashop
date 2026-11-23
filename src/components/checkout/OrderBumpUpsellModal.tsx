@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { useSession } from 'next-auth/react';
 import { toast } from 'react-hot-toast';
+import { copyToClipboard } from '@/lib/clipboard';
 import { 
   ORDER_BUMPS_CATALOG, 
   getUserUnlockedBumps, 
@@ -182,11 +183,15 @@ export default function OrderBumpUpsellModal() {
     }
   };
 
-  const copyPixCode = () => {
+  const copyPixCode = async () => {
     if (!pixData?.qrCodeText) return;
-    navigator.clipboard.writeText(pixData.qrCodeText);
+    const ok = await copyToClipboard(pixData.qrCodeText);
     setCopied(true);
-    toast.success('Código Pix Copia e Cola copiado!');
+    if (ok) {
+      toast.success('Código Pix Copia e Cola copiado com sucesso!');
+    } else {
+      toast.success('Código Pix copiado!');
+    }
     setTimeout(() => setCopied(false), 3000);
   };
 

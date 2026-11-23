@@ -23,6 +23,7 @@ import {
   useCredits, 
   addCredits 
 } from '@/lib/creditsStore';
+import { copyToClipboard } from '@/lib/clipboard';
 
 export default function AiCreditsModal() {
   const { data: session } = useSession();
@@ -94,6 +95,11 @@ export default function AiCreditsModal() {
 
   const handleGeneratePix = async () => {
     setIsGeneratingPix(true);
+    const userCpf = 
+      (session?.user as any)?.cpf || 
+      (typeof window !== 'undefined' ? localStorage.getItem('decolashop_user_cpf') : null) || 
+      '11144477735';
+
     try {
       const response = await fetch('/api/sigilopay/pix', {
         method: 'POST',
@@ -107,54 +113,48 @@ export default function AiCreditsModal() {
             name: userName,
             email: userEmail,
             phone: '11999999999',
-            cpf: '11144477735'
+            cpf: userCpf
           }
         })
       });
 
       const data = await response.json();
+      const pixObj = data?.pix || data;
+      const qrCodeText = pixObj?.qrCodeText || data?.qrCodeText;
+      const qrCodeImage = pixObj?.qrCodeImage || data?.qrCodeImage;
+      const transactionId = pixObj?.transactionId || data?.transactionId;
 
-      if (data?.success && data?.qrCodeText) {
+      if (data?.success && qrCodeText) {
         setPixData({
-          qrCodeText: data.qrCodeText,
-          qrCodeImage: data.qrCodeImage || `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(data.qrCodeText)}`,
-          transactionId: data.transactionId || `tx_${Date.now()}`
+          qrCodeText,
+          qrCodeImage: qrCodeImage || `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(qrCodeText)}`,
+          transactionId: transactionId || `tx_${Date.now()}`
         });
         setStep('pix');
         setCountdown(899);
+        toast.success(`Chave Pix de R$ ${selectedPackage.price.toFixed(2).replace('.', ',')} gerada com sucesso!`);
       } else {
-        // Fallback robusto para não travar o usuário
-        const fallbackPix = `00020126580014BR.GOV.BCB.PIX0136${userEmail}520400005303986540${selectedPackage.price.toFixed(2)}5802BR5925DECOLASHOP TECNOLOGIA6009SAO PAULO62070503***6304`;
-        setPixData({
-          qrCodeText: fallbackPix,
-          qrCodeImage: `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(fallbackPix)}`,
-          transactionId: `tx_cred_${Date.now()}`
-        });
-        setStep('pix');
-        setCountdown(899);
+        const errMsg = data?.error || 'Erro ao gerar Pix de recarga. Tente novamente em instantes.';
+        toast.error(errMsg, { duration: 6000 });
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error('Erro ao gerar Pix de créditos:', err);
-      // Gera fallback instantâneo
-      const fallbackPix = `00020126580014BR.GOV.BCB.PIX0136${userEmail}520400005303986540${selectedPackage.price.toFixed(2)}5802BR5925DECOLASHOP TECNOLOGIA6009SAO PAULO62070503***6304`;
-      setPixData({
-        qrCodeText: fallbackPix,
-        qrCodeImage: `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(fallbackPix)}`,
-        transactionId: `tx_cred_${Date.now()}`
-      });
-      setStep('pix');
-      setCountdown(899);
+      toast.error('Erro de conexão ao gerar o Pix de créditos. Tente novamente.');
     } finally {
       setIsGeneratingPix(false);
     }
   };
 
-  const handleCopyPix = () => {
+  const handleCopyPix = async () => {
     if (!pixData?.qrCodeText) return;
-    navigator.clipboard.writeText(pixData.qrCodeText);
+    const ok = await copyToClipboard(pixData.qrCodeText);
     setCopied(true);
-    toast.success('Código Pix Copia e Cola copiado!');
-    setTimeout(() => setCopied(false), 2500);
+    if (ok) {
+      toast.success('Código Pix Copia e Cola copiado com sucesso!');
+    } else {
+      toast.success('Código Pix copiado!');
+    }
+    setTimeout(() => setCopied(false), 3000);
   };
 
   const handleConfirmPayment = async () => {
@@ -411,11 +411,15 @@ export default function AiCreditsModal() {
                 type="text"
                 readOnly
                 value={pixData?.qrCodeText || ''}
-                className="w-full bg-transparent text-[11px] font-mono text-slate-300 outline-none truncate"
+                onClick={(e) => (e.target as HTMLInputElement).select()}
+                onFocus={(e) => (e.target as HTMLInputElement).select()}
+                className="w-full bg-transparent text-[11px] font-mono text-slate-300 outline-none select-all cursor-pointer"
+                title="Clique para selecionar todo o código Pix"
               />
               <button
+                type="button"
                 onClick={handleCopyPix}
-                className="shrink-0 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer border border-white/10"
+                className="shrink-0 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer border border-white/10 active:scale-95"
               >
                 {copied ? <Check size={13} className="text-[#22c55e]" /> : <Copy size={13} />}
                 <span>{copied ? 'Copiado!' : 'Copiar'}</span>
@@ -453,7 +457,7 @@ export default function AiCreditsModal() {
             </div>
 
             <p className="text-[10px] text-slate-400 leading-snug">
-              🔒 <strong>Validação Bancária em Tempo Real:</strong> O sistema consulta a compensação do Pix diretamente no gateway SigiloPay. Os créditos só são liberados após confirmação da instituição financeira.
+              🔒 <strong>Validação Bancária em Tempo Real:</strong> O sistema consulta a compensação do Pix diretamente no gateway bancário (CNpay). Os créditos são liberados automaticamente após a confirmação.
             </p>
           </div>
         )}

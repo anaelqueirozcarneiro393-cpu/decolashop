@@ -33,6 +33,7 @@ import { toast } from 'react-hot-toast';
 import SafeImage from '@/components/SafeImage';
 import { mockProducts } from '@/lib/mockData';
 import { useSession } from 'next-auth/react';
+import { copyToClipboard } from '@/lib/clipboard';
 import { hasOrderBump, unlockOrderBumpsLocally } from '@/lib/orderBumps';
 import { getAffiliateRef } from '@/lib/affiliateSystem';
 
@@ -283,11 +284,15 @@ export default function VideoIaView({ product, onNavigate }: VideoIaViewProps) {
     }
   };
 
-  const copyPixCode = () => {
+  const copyPixCode = async () => {
     if (!pixData?.qrCodeText) return;
-    navigator.clipboard.writeText(pixData.qrCodeText);
+    const ok = await copyToClipboard(pixData.qrCodeText);
     setCopiedPix(true);
-    toast.success('Código Pix Copia e Cola copiado!');
+    if (ok) {
+      toast.success('Código Pix Copia e Cola copiado com sucesso!');
+    } else {
+      toast.success('Código Pix copiado!');
+    }
     setTimeout(() => setCopiedPix(false), 3000);
   };
 

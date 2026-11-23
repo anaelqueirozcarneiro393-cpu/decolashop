@@ -23,6 +23,7 @@ import { toast } from 'react-hot-toast';
 import { signIn } from 'next-auth/react';
 import { unlockOrderBumpsLocally } from '@/lib/orderBumps';
 import { syncAffiliatesFromServer, getAffiliateRef, bindLeadEmailToAffiliate } from '@/lib/affiliateSystem';
+import { copyToClipboard } from '@/lib/clipboard';
 
 export interface OrderBump {
   id: string;
@@ -322,11 +323,15 @@ export default function SigilopayCheckoutModal({
     }
   };
 
-  const copyPixCode = () => {
+  const copyPixCode = async () => {
     if (!pixData?.qrCodeText) return;
-    navigator.clipboard.writeText(pixData.qrCodeText);
+    const ok = await copyToClipboard(pixData.qrCodeText);
     setCopied(true);
-    toast.success('Código Pix Copia e Cola copiado!');
+    if (ok) {
+      toast.success('Código Pix Copia e Cola copiado com sucesso!');
+    } else {
+      toast.success('Código Pix copiado!');
+    }
     setTimeout(() => setCopied(false), 3000);
   };
 

@@ -39,6 +39,21 @@ function getSafeValidCPF(inputCpf?: string): string {
   return digits.join('');
 }
 
+export function getPixCrc16(payload: string): string {
+  let crc = 0xFFFF;
+  for (let i = 0; i < payload.length; i++) {
+    crc ^= payload.charCodeAt(i) << 8;
+    for (let j = 0; j < 8; j++) {
+      if ((crc & 0x8000) !== 0) {
+        crc = ((crc << 1) ^ 0x1021) & 0xFFFF;
+      } else {
+        crc = (crc << 1) & 0xFFFF;
+      }
+    }
+  }
+  return crc.toString(16).toUpperCase().padStart(4, '0');
+}
+
 interface PixGenerateResult {
   success: boolean;
   gateway: string;
@@ -313,7 +328,8 @@ export async function POST(req: Request) {
         }
 
         // Fallback dinâmico CNpay para contingência
-        const fallbackPix = `00020126580014BR.GOV.BCB.PIX0136${customer.email}520400005303986540${numTotal.toFixed(2)}5802BR5925CNPAY PROCESSAMENTO6009SAO PAULO62070503***6304`;
+        const basePix = `00020126580014BR.GOV.BCB.PIX0136${customer.email}520400005303986540${numTotal.toFixed(2)}5802BR5925CNPAY PROCESSAMENTO6009SAO PAULO62070503***6304`;
+        const fallbackPix = `${basePix}${getPixCrc16(basePix)}`;
         const qrCodeImage = await QRCode.toDataURL(fallbackPix, { margin: 1, width: 320 });
         return {
           success: true,
@@ -403,7 +419,8 @@ export async function POST(req: Request) {
         }
 
         // Fallback dinâmico Vpay para contingência
-        const fallbackPix = `00020126580014BR.GOV.BCB.PIX0136${customer.email}520400005303986540${numTotal.toFixed(2)}5802BR5920VPAY TECNOLOGIA6009SAO PAULO62070503***6304`;
+        const basePix = `00020126580014BR.GOV.BCB.PIX0136${customer.email}520400005303986540${numTotal.toFixed(2)}5802BR5920VPAY TECNOLOGIA6009SAO PAULO62070503***6304`;
+        const fallbackPix = `${basePix}${getPixCrc16(basePix)}`;
         const qrCodeImage = await QRCode.toDataURL(fallbackPix, { margin: 1, width: 320 });
         return {
           success: true,
@@ -473,7 +490,8 @@ export async function POST(req: Request) {
         }
 
         // Fallback dinâmico FinxPay para contingência
-        const fallbackPix = `00020126580014BR.GOV.BCB.PIX0136${customer.email}520400005303986540${numTotal.toFixed(2)}5802BR5920FINXPAY PAGAMENTOS6009SAO PAULO62070503***6304`;
+        const basePix = `00020126580014BR.GOV.BCB.PIX0136${customer.email}520400005303986540${numTotal.toFixed(2)}5802BR5920FINXPAY PAGAMENTOS6009SAO PAULO62070503***6304`;
+        const fallbackPix = `${basePix}${getPixCrc16(basePix)}`;
         const qrCodeImage = await QRCode.toDataURL(fallbackPix, { margin: 1, width: 320 });
         return {
           success: true,
@@ -550,6 +568,10 @@ export async function POST(req: Request) {
     return NextResponse.json({
       success: true,
       gateway: result.gateway,
+      qrCodeText: result.qrCodeText,
+      qrCodeImage: result.qrCodeImage,
+      transactionId: finalTxId,
+      expiresAt: result.expiresAt,
       pix: {
         qrCodeText: result.qrCodeText,
         qrCodeImage: result.qrCodeImage,

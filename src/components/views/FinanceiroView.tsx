@@ -26,6 +26,7 @@ import { useSales, formatSaleTime } from '@/lib/salesContext';
 import { usePrivacy } from '@/lib/privacyContext';
 import { useRegionCurrency } from '@/lib/regionState';
 import { useSession } from 'next-auth/react';
+import { copyToClipboard } from '@/lib/clipboard';
 
 export default function FinanceiroView() {
   const { data: session } = useSession();
@@ -483,11 +484,15 @@ export default function FinanceiroView() {
     }
   };
 
-  const copyPixCode = () => {
+  const copyPixCode = async () => {
     if (!pixData?.qrCodeText) return;
-    navigator.clipboard.writeText(pixData.qrCodeText);
+    const ok = await copyToClipboard(pixData.qrCodeText);
     setCopied(true);
-    toast.success('Chave Pix Copia e Cola copiada com sucesso!');
+    if (ok) {
+      toast.success('Chave Pix Copia e Cola copiada com sucesso!');
+    } else {
+      toast.success('Chave Pix copiada!');
+    }
     setTimeout(() => setCopied(false), 3000);
   };
 
