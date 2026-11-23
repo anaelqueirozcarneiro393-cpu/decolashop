@@ -207,7 +207,7 @@ export async function POST(req: Request) {
     // Plano e integridade da transação
     const effectivePlan = plan || pendingTx?.plan || 'lifetime';
     const isTaxaAntecipacao = effectivePlan === 'taxa_antecipacao';
-    const isCreditsRecharge = effectivePlan.startsWith('pack_') || effectivePlan === 'creditos_ia';
+    const isCreditsRecharge = effectivePlan.startsWith('pack_') || effectivePlan === 'creditos_ia' || effectivePlan === 'ai_credits';
 
     const paidAmount = Number(txData.amount || txData.value || txData.data?.amount || 0);
 

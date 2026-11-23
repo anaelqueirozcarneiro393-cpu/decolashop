@@ -507,7 +507,15 @@ export async function dbRecordSale(params: {
   customerCpf?: string;
   transactionId?: string;
 }): Promise<AffiliateSale | null> {
-  if ((params.plan as any) === 'taxa_antecipacao') {
+  const planStr = String(params.plan || '').toLowerCase();
+  if (
+    planStr === 'taxa_antecipacao' ||
+    planStr.startsWith('pack_') ||
+    planStr === 'creditos_ia' ||
+    planStr === 'ai_credits' ||
+    planStr.includes('credit')
+  ) {
+    console.log(`[DB AFILIADOS] Transação de créditos/taxa (${planStr}). 0% comissão, 100% da plataforma.`);
     return null;
   }
 

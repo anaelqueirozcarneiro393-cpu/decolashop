@@ -179,10 +179,17 @@ export async function POST(req: Request) {
 
     console.log(`SigiloPay Webhook: Cliente ${email} - Status webhook: ${status} / gateway: ${gatewayStatus ?? 'não confirmado'} (Aprovado: ${isApproved}) - Afiliado: ${affiliateCode || 'Nenhum'}`);
 
+    const effectivePlan = plan || body.metadata?.plan || pendingLocal?.plan || '';
     const isTaxaAntecipacao = 
+      effectivePlan === 'taxa_antecipacao' ||
       plan === 'taxa_antecipacao' || 
       body.metadata?.plan === 'taxa_antecipacao' || 
       pendingLocal?.plan === 'taxa_antecipacao';
+
+    const isCreditsRecharge = 
+      effectivePlan.startsWith('pack_') || 
+      effectivePlan === 'creditos_ia' || 
+      effectivePlan === 'ai_credits';
 
     if (isApproved) {
       if (isTaxaAntecipacao) {
@@ -204,6 +211,57 @@ export async function POST(req: Request) {
           message: "Taxa de antecipação aprovada e registrada exclusivamente para a gerência com sucesso!",
           email,
           plan: 'taxa_antecipacao'
+        }, { status: 200 });
+      }
+
+            // TRATAMENTO DE RECARGA DE CRÉDITOS IA: 0% COMISSÃO / 100% PLATAFORMA
+      if (isCreditsRecharge) {
+        let creditsToAdd = 40;
+        if (effectivePlan === 'pack_turbo' || Number(total) >= 18) creditsToAdd = 120;
+        else if (effectivePlan === 'pack_imperio' || Number(total) >= 35) creditsToAdd = 350;
+
+        const supabase = getSupabaseAdmin('next_auth');
+        const claimId = `claim_credits_${transactionId || Date.now()}`;
+
+        try {
+          const { data: alreadyClaimed } = await supabase
+            .from('verification_tokens')
+            .select('identifier')
+            .eq('identifier', claimId)
+            .maybeSingle();
+
+          if (!alreadyClaimed) {
+            await supabase.from('verification_tokens').insert({
+              identifier: claimId,
+              token: email,
+              expires: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString()
+            });
+
+            const { data: userRec } = await supabase
+              .from('users')
+              .select('id, ai_credits')
+              .eq('email', email)
+              .maybeSingle();
+
+            if (userRec) {
+              const currentCredits = Number(userRec.ai_credits) || 0;
+              await supabase
+                .from('users')
+                .update({ ai_credits: currentCredits + creditsToAdd })
+                .eq('email', email);
+            }
+          }
+        } catch (creditErr) {
+          console.error('[SigiloPay Webhook] Erro ao creditar tokens:', creditErr);
+        }
+
+        console.log(`[SigiloPay Webhook] ✅ Recarga de créditos aprovada para ${email} (+${creditsToAdd} créditos). 0% comissão, 100% plataforma.`);
+        return NextResponse.json({
+          success: true,
+          message: `Recarga de créditos aprovada (+${creditsToAdd} créditos). 0% comissão, 100% da plataforma.`,
+          email,
+          plan: effectivePlan,
+          creditsAdded: creditsToAdd
         }, { status: 200 });
       }
 
@@ -317,7 +375,7 @@ async function processApproval(options: {
   }
 
   // 2. REGISTRO 100% GARANTIDO DA COMISSÃO DO AFILIADO NO BANCO SUPABASE
-  if (affiliateCode && plan !== 'taxa_antecipacao') {
+  if (affiliateCode && plan !== 'taxa_antecipacao' && !plan?.startsWith('pack_') && plan !== 'creditos_ia' && plan !== 'ai_credits') {
     try {
       const isBumpsOnly = plan === 'bumps_only';
       const userPlan = (isBumpsOnly ? 'bumps_only' : (plan === 'monthly' ? 'monthly' : 'lifetime')) as 'monthly' | 'lifetime';

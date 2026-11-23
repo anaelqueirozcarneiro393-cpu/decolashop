@@ -68,8 +68,12 @@ export async function POST(req: Request) {
     }
 
     // Se for recarga de créditos de IA
-    if (plan === 'ai_credits') {
-      const creditsToAdd = total >= 35 ? 120 : total >= 19 ? 50 : 20;
+    const isCreditsRecharge = plan === 'ai_credits' || plan?.startsWith('pack_') || plan === 'creditos_ia';
+    if (isCreditsRecharge) {
+      let creditsToAdd = 40;
+      if (plan === 'pack_turbo' || total >= 18) creditsToAdd = 120;
+      else if (plan === 'pack_imperio' || total >= 35) creditsToAdd = 350;
+
       const supabase = getSupabaseAdmin();
       const { data: userRecord } = await supabase
         .from('users')
@@ -85,6 +89,7 @@ export async function POST(req: Request) {
           .eq('email', email);
       }
 
+      console.log(`[Vpay Webhook] ✅ Recarga de créditos para ${email}: +${creditsToAdd} créditos. 0% comissão, 100% da plataforma.`);
       return NextResponse.json({ received: true, type: 'ai_credits', creditsAdded: creditsToAdd });
     }
 

@@ -144,14 +144,16 @@ export async function POST(req: Request) {
     const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || `${proto}://${host}`;
 
     const isTaxaAntecipacao = plan === 'taxa_antecipacao';
-    let effectiveAffiliateCode = isTaxaAntecipacao ? undefined : (affiliateCode || undefined);
+    const isCreditsRecharge = plan?.startsWith('pack_') || plan === 'creditos_ia' || plan === 'ai_credits';
+    const isZeroCommission = isTaxaAntecipacao || isCreditsRecharge;
+    let effectiveAffiliateCode = isZeroCommission ? undefined : (affiliateCode || undefined);
 
     if (effectiveAffiliateCode) {
       effectiveAffiliateCode = resolveAffiliateCode(effectiveAffiliateCode);
     }
 
-    // LEAD LOCK-IN NO SUPABASE
-    if (!effectiveAffiliateCode && !isTaxaAntecipacao && customer?.email) {
+    // LEAD LOCK-IN NO SUPABASE (Recargas de créditos e taxas são 100% plataforma - 0% comissão)
+    if (!effectiveAffiliateCode && !isZeroCommission && customer?.email) {
       try {
         const boundCode = await dbGetLeadAffiliate(customer.email);
         if (boundCode) {
@@ -166,7 +168,7 @@ export async function POST(req: Request) {
       } catch {}
     }
 
-    if (effectiveAffiliateCode && !isTaxaAntecipacao && customer?.email) {
+    if (effectiveAffiliateCode && !isZeroCommission && customer?.email) {
       await dbBindLead(customer.email, effectiveAffiliateCode).catch(() => {});
     }
 
