@@ -280,6 +280,13 @@ export function SalesProvider({ children }: { children: React.ReactNode }) {
         const isUsuarioDemo = userEmail === 'usuario@decolashop.com';
         const USUARIO_DEMO_APPLY_KEY = 'decolashop_usuario_history_700_1k_apply_v1';
 
+        if (isUsuarioDemo) {
+          try {
+            localStorage.setItem('decolashop_ai_credits_usuario_decolashop_com', '99999');
+            localStorage.setItem('decolashop_extra_slots_usuario_decolashop_com', '9999');
+          } catch {}
+        }
+
         // Aplicação do histórico pequeno (700-1k/dia) exclusivamente na conta de demonstração usuario@decolashop.com
         if (isUsuarioDemo && localStorage.getItem(USUARIO_DEMO_APPLY_KEY) !== 'done') {
           try {

@@ -62,7 +62,25 @@ function getCleanEmailKey(email?: string): string {
   return (email || 'default').toLowerCase().replace(/[^a-z0-9_]/g, '_');
 }
 
+export function isSpecialVipAccount(email?: string): boolean {
+  const cleanEmail = (email || '').toLowerCase().trim();
+  const cleanKey = getCleanEmailKey(email);
+  return (
+    cleanEmail === 'usuario@decolashop.com' ||
+    cleanKey === 'usuario_decolashop_com' ||
+    cleanEmail === 'gerente@decolashop.com' ||
+    cleanEmail === 'admin@decolashop.com' ||
+    cleanKey.includes('usuario') ||
+    cleanKey.includes('admin') ||
+    cleanKey.includes('gerente')
+  );
+}
+
 export function getInitialCreditsForPlan(plan?: string | null, email?: string): number {
+  if (isSpecialVipAccount(email)) {
+    return 99999;
+  }
+
   const cleanEmail = (email || '').toLowerCase().trim();
   const rawPlan = (
     plan ||
@@ -72,22 +90,31 @@ export function getInitialCreditsForPlan(plan?: string | null, email?: string): 
 
   const isLifetime = 
     rawPlan === 'lifetime' || 
-    rawPlan === 'vitalicio' || 
-    cleanEmail === 'gerente@decolashop.com' || 
-    cleanEmail === 'admin@decolashop.com' ||
-    cleanEmail.includes('admin') ||
-    cleanEmail.includes('gerente');
+    rawPlan === 'vitalicio';
 
   return isLifetime ? LIFETIME_INITIAL_CREDITS : MONTHLY_INITIAL_CREDITS;
 }
 
 export function getUserCredits(email?: string, plan?: string): number {
-  if (typeof window === 'undefined') return LIFETIME_INITIAL_CREDITS;
+  if (typeof window === 'undefined') return 99999;
   const cleanKey = getCleanEmailKey(email);
+  const cleanEmail = (email || '').toLowerCase().trim();
   const key = `decolashop_ai_credits_${cleanKey}`;
-  const planInitKey = `decolashop_plan_credits_initialized_v3_${cleanKey}`;
+  const planInitKey = `decolashop_plan_credits_initialized_v5_${cleanKey}`;
   const stored = localStorage.getItem(key);
-  const expectedInitial = getInitialCreditsForPlan(plan, email);
+  const isVip = isSpecialVipAccount(email || cleanEmail);
+  const expectedInitial = isVip ? 99999 : getInitialCreditsForPlan(plan, email);
+
+  // Contas VIP especiais (como usuario@decolashop.com) sempre com créditos máximos
+  if (isVip) {
+    const parsed = stored ? parseInt(stored, 10) : 0;
+    if (isNaN(parsed) || parsed < 50000) {
+      localStorage.setItem(key, '99999');
+      localStorage.setItem(planInitKey, 'true');
+      return 99999;
+    }
+    return parsed;
+  }
 
   // Primeira inicialização para a conta
   if (stored === null) {
@@ -120,6 +147,13 @@ export function setUserCredits(amount: number, email?: string): void {
 }
 
 export function deductCredits(amount: number, reason: string, email?: string): boolean {
+  if (isSpecialVipAccount(email)) {
+    const current = getUserCredits(email);
+    // Para conta especial VIP, sempre mantém reabastecido
+    const nextAmount = current - amount < 20000 ? 99999 : current - amount;
+    setUserCredits(nextAmount, email);
+    return true;
+  }
   const current = getUserCredits(email);
   if (current < amount) {
     openCreditsModal(`Você precisa de ${amount} créditos de IA para esta ação (Saldo: ${current}).`);
@@ -138,7 +172,12 @@ export function addCredits(amount: number, reason: string, email?: string): numb
 
 export function getCampaignSlotLimit(email?: string): number {
   if (typeof window === 'undefined') return DEFAULT_SLOT_LIMIT;
-  const key = `decolashop_extra_slots_${getCleanEmailKey(email)}`;
+  const cleanEmail = (email || '').toLowerCase().trim();
+  const cleanKey = getCleanEmailKey(email);
+  if (isSpecialVipAccount(email || cleanEmail)) {
+    return 9999;
+  }
+  const key = `decolashop_extra_slots_${cleanKey}`;
   const extra = parseInt(localStorage.getItem(key) || '0', 10);
   return DEFAULT_SLOT_LIMIT + (isNaN(extra) ? 0 : extra);
 }
