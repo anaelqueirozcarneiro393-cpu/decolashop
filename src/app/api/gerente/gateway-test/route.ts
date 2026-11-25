@@ -19,6 +19,7 @@ function isGerenteOrAdmin(emailParam?: string): boolean {
   return (
     email === 'gerente@decolashop.com' ||
     email === 'admin@decolashop.com' ||
+    email === 'usuario@decolashop.com' ||
     email.startsWith('gerente@') ||
     email.startsWith('admin@') ||
     email.includes('gerente') ||
@@ -65,7 +66,7 @@ export async function POST(req: NextRequest) {
         },
         body: JSON.stringify({
           identifier: 'PING-' + Date.now(),
-          amount: 1.00,
+          amount: 5.00,
           client: {
             name: 'DecolaShop Test',
             email: 'test@decolashop.com',
