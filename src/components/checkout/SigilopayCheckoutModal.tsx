@@ -504,58 +504,62 @@ export default function SigilopayCheckoutModal({
         {step === 'form' && (
           <form onSubmit={handleGeneratePix} className="flex flex-col flex-1 min-h-0 overflow-hidden">
             {/* Pinned Header */}
-            <div className="px-4 pt-4 pb-2.5 sm:px-6 sm:pt-5 sm:pb-3 shrink-0 border-b border-white/5 pr-14 text-left">
-              <div className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#22c55e]/15 text-[#4ade80] border border-[#22c55e]/30 text-[10px] font-black uppercase tracking-wider mb-1">
+            <div className="px-4 pt-4 pb-3 sm:px-6 sm:pt-5 sm:pb-3.5 shrink-0 border-b border-white/10 bg-gradient-to-r from-[#22c55e]/10 via-[#0d121f] to-transparent pr-14 text-left">
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#22c55e]/20 text-[#4ade80] border border-[#22c55e]/40 text-[10px] font-black uppercase tracking-wider mb-1.5 shadow-sm shadow-[#22c55e]/10">
                 <Sparkles size={11} className="text-[#22c55e]" />
-                <span>Checkout Direto DecolaShop</span>
+                <span>Acesso Imediato • Garantia de 7 Dias</span>
               </div>
               <h2 className="text-base sm:text-xl font-black text-white leading-tight">
-                Cadastre-se & Ative seu <span className="text-[#22c55e]">Acesso VIP</span>
+                Finalize seu Cadastro & <span className="text-[#22c55e]">Ative seu VIP</span>
               </h2>
+              <p className="text-[11px] text-slate-400 mt-0.5">
+                Preencha abaixo para liberar sua loja e fornecedores na hora.
+              </p>
             </div>
 
             {/* Scrollable Form Body */}
             <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain px-4 py-3 sm:px-6 sm:py-4 space-y-3.5 [scrollbar-width:thin] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:bg-white/20 [&::-webkit-scrollbar-thumb]:rounded-full">
               {/* Plan Selector */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <button
                   type="button"
                   onClick={() => setSelectedPlan('lifetime')}
-                  className={`p-2.5 rounded-xl border text-left cursor-pointer transition-all ${
+                  className={`p-3 rounded-xl border text-left cursor-pointer transition-all relative overflow-hidden ${
                     selectedPlan === 'lifetime'
-                      ? 'bg-[#22c55e]/15 border-[#22c55e] shadow-sm shadow-[#22c55e]/20'
-                      : 'bg-white/[0.02] border-white/10 hover:border-white/20'
+                      ? 'bg-gradient-to-br from-[#22c55e]/20 via-[#22c55e]/5 to-transparent border-[#22c55e] shadow-lg shadow-[#22c55e]/15 ring-1 ring-[#22c55e]/40'
+                      : 'bg-white/[0.02] border-white/10 hover:border-white/25'
                   }`}
                 >
-                  <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-black text-white flex items-center gap-1">
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="text-xs font-black text-white flex items-center gap-1">
                       👑 Vitalício VIP
                     </span>
-                    <span className="text-[9px] bg-[#22c55e] text-black font-black px-1.5 py-0.2 rounded-full uppercase">
-                      Popular
+                    <span className="text-[9px] bg-gradient-to-r from-[#22c55e] to-emerald-400 text-black font-black px-2 py-0.5 rounded-full uppercase shadow-sm">
+                      Mais Vendido
                     </span>
                   </div>
-                  <div className="flex items-baseline gap-1 mt-0.5">
-                    <span className="text-sm font-black text-[#4ade80]">R$ 179,90</span>
-                    <span className="text-[9px] text-slate-400 line-through">R$ 297</span>
+                  <div className="flex items-baseline gap-1.5 mt-1">
+                    <span className="text-base font-black text-[#4ade80]">R$ 179,90</span>
+                    <span className="text-[10px] text-slate-400 line-through">R$ 297</span>
+                    <span className="text-[9px] text-emerald-300 font-bold ml-auto">Pagamento único</span>
                   </div>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setSelectedPlan('monthly')}
-                  className={`p-2.5 rounded-xl border text-left cursor-pointer transition-all ${
+                  className={`p-3 rounded-xl border text-left cursor-pointer transition-all ${
                     selectedPlan === 'monthly'
-                      ? 'bg-[#22c55e]/15 border-[#22c55e] shadow-sm shadow-[#22c55e]/20'
-                      : 'bg-white/[0.02] border-white/10 hover:border-white/20'
+                      ? 'bg-gradient-to-br from-[#22c55e]/20 via-[#22c55e]/5 to-transparent border-[#22c55e] shadow-lg shadow-[#22c55e]/15 ring-1 ring-[#22c55e]/40'
+                      : 'bg-white/[0.02] border-white/10 hover:border-white/25'
                   }`}
                 >
                   <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-black text-slate-300">⚡ Mensal</span>
+                    <span className="text-xs font-black text-slate-200">⚡ Plano Mensal</span>
                   </div>
-                  <div className="flex items-baseline gap-1 mt-0.5">
-                    <span className="text-sm font-black text-white">R$ 89,90</span>
-                    <span className="text-[9px] text-slate-400">/mês</span>
+                  <div className="flex items-baseline gap-1 mt-1">
+                    <span className="text-base font-black text-white">R$ 89,90</span>
+                    <span className="text-[10px] text-slate-400">/mês</span>
                   </div>
                 </button>
               </div>
@@ -769,27 +773,29 @@ export default function SigilopayCheckoutModal({
               <button
                 type="submit"
                 disabled={isLoading}
-                className="w-full py-3.5 sm:py-3 rounded-xl bg-gradient-to-r from-[#22c55e] to-[#16a34a] hover:from-[#4ade80] hover:to-[#22c55e] text-[#080c14] font-black text-xs sm:text-sm uppercase tracking-wider flex items-center justify-center gap-2 shadow-lg shadow-[#22c55e]/25 transition-all active:scale-95 disabled:opacity-50 cursor-pointer"
+                className="w-full py-3.5 sm:py-3.5 rounded-xl bg-gradient-to-r from-[#22c55e] via-[#16a34a] to-[#15803d] hover:from-[#4ade80] hover:to-[#22c55e] text-[#051008] font-black text-xs sm:text-sm uppercase tracking-wider flex items-center justify-center gap-2 shadow-[0_0_25px_rgba(34,197,94,0.35)] transition-all active:scale-95 disabled:opacity-50 cursor-pointer"
               >
                 {isLoading ? (
                   <div className="flex items-center gap-2">
-                    <div className="w-3.5 h-3.5 border-2 border-black border-t-transparent rounded-full animate-spin" />
+                    <div className="w-4 h-4 border-2 border-black border-t-transparent rounded-full animate-spin" />
                     <span>Gerando Pix Seguro...</span>
                   </div>
                 ) : (
                   <>
-                    <QrCode size={18} />
-                    <span>GERAR PIX • R$ {totalPrice.toFixed(2).replace('.', ',')}</span>
+                    <QrCode size={18} className="stroke-[2.5]" />
+                    <span>GARANTIR ACESSO VIA PIX • R$ {totalPrice.toFixed(2).replace('.', ',')}</span>
                   </>
                 )}
               </button>
 
-              <div className="flex items-center justify-center gap-2 text-[9px] text-slate-400">
-                <span className="flex items-center gap-1">
-                  <ShieldCheck size={11} className="text-[#22c55e]" /> Pagamento 100% Seguro via Pix Instantâneo
+              <div className="flex items-center justify-center flex-wrap gap-x-2 gap-y-1 text-[10px] text-slate-400">
+                <span className="flex items-center gap-1 text-emerald-400 font-semibold">
+                  <ShieldCheck size={12} className="text-[#22c55e]" /> Compra 100% Segura
                 </span>
                 <span>•</span>
-                <span>Liberação Automática</span>
+                <span>Pix Instantâneo</span>
+                <span>•</span>
+                <span>Liberação na Hora</span>
               </div>
             </div>
           </form>
