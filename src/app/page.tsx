@@ -262,7 +262,7 @@ export default function AppContainer({ initialView = 'dashboard' }: { initialVie
       {/* Live Social Proof Notification (Saques Pix e Comissões a cada 3 a 20 min) */}
       <LiveSocialProofNotification />
 
-      <div className="flex relative">
+      <div className="flex relative w-full max-w-full overflow-x-hidden">
         {/* Mobile Backdrop */}
         {isSidebarOpen && (
           <div 
@@ -281,7 +281,7 @@ export default function AppContainer({ initialView = 'dashboard' }: { initialVie
           setIsOpen={setIsSidebarOpen}
         />
         
-        <main className="flex-1 md:ml-64 min-h-screen bg-[#080c14] text-slate-100 relative">
+        <main className="flex-1 min-w-0 w-full overflow-x-hidden md:ml-64 min-h-screen bg-[#080c14] text-slate-100 relative">
           <Header onMenuClick={() => setIsSidebarOpen(true)} session={session} />
           
           <div className="p-2.5 sm:p-4 md:p-8 max-w-7xl mx-auto pb-28 sm:pb-28 md:pb-16">
