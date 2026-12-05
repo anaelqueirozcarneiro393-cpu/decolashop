@@ -497,17 +497,17 @@ export default function AfiliadosView() {
   }
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-300">
+    <div className="space-y-6 animate-in fade-in duration-300 w-full max-w-full overflow-x-hidden">
       {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-[#0d121f]/90 border border-[#22c55e]/20 rounded-2xl p-5 backdrop-blur-xl">
-        <div>
-          <div className="flex items-center gap-2 mb-1">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-[#0d121f]/90 border border-[#22c55e]/20 rounded-2xl p-4 sm:p-5 backdrop-blur-xl">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2 flex-wrap mb-1">
             <span className="px-2.5 py-0.5 rounded-full bg-[#22c55e]/15 text-[#4ade80] border border-[#22c55e]/30 text-[10px] font-black uppercase tracking-wider">
               {hideEmail ? 'Painel de Afiliados' : 'Painel Gerente'}
             </span>
             <span className="text-xs text-slate-400 font-semibold">• Sistema de Afiliados</span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight flex items-center gap-2">
+          <h1 className="text-xl sm:text-3xl font-black text-white tracking-tight flex flex-wrap items-center gap-2">
             Gestão de <span className="text-[#22c55e]">Afiliados & Comissões</span>
           </h1>
           <p className="text-xs sm:text-sm text-slate-400 mt-1">

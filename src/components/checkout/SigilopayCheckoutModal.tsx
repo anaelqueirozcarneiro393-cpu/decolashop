@@ -515,9 +515,9 @@ export default function SigilopayCheckoutModal({
             </div>
 
             {/* Scrollable Form Body */}
-            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 py-3 sm:px-6 sm:py-4 space-y-3.5 [scrollbar-width:thin] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:bg-white/20 [&::-webkit-scrollbar-thumb]:rounded-full">
-              {/* Plan Selector (Horizontal Pills) */}
-              <div className="grid grid-cols-2 gap-2">
+            <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain px-4 py-3 sm:px-6 sm:py-4 space-y-3.5 [scrollbar-width:thin] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:bg-white/20 [&::-webkit-scrollbar-thumb]:rounded-full">
+              {/* Plan Selector */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <button
                   type="button"
                   onClick={() => setSelectedPlan('lifetime')}
@@ -567,8 +567,8 @@ export default function SigilopayCheckoutModal({
                   <span>Dados de Cadastro & Login</span>
                 </div>
 
-                <div className="grid grid-cols-2 gap-2">
-                  <div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div className="min-w-0">
                     <label className="text-[10px] font-bold text-slate-300 block mb-0.5">Nome Completo</label>
                     <input
                       type="text"
@@ -603,8 +603,8 @@ export default function SigilopayCheckoutModal({
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-2">
-                  <div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div className="min-w-0">
                     <label className="text-[10px] font-bold text-slate-300 block mb-0.5">E-mail de Acesso</label>
                     <input
                       type="email"
@@ -680,12 +680,12 @@ export default function SigilopayCheckoutModal({
 
               {/* ================= ULTRA-COMPACT ORDER BUMPS ================= */}
               <div className="space-y-1.5 pb-1">
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
                   <div className="text-[10px] font-black uppercase tracking-wider text-slate-300 flex items-center gap-1">
-                    <Flame size={12} className="text-amber-400" />
+                    <Flame size={12} className="text-amber-400 shrink-0" />
                     <span>Turbine sua Operação (Order Bumps)</span>
                   </div>
-                  <span className="text-[9px] text-[#4ade80] font-black bg-[#22c55e]/15 px-1.5 py-0.5 rounded-full border border-[#22c55e]/30">
+                  <span className="text-[9px] text-[#4ade80] font-black bg-[#22c55e]/15 px-1.5 py-0.5 rounded-full border border-[#22c55e]/30 shrink-0">
                     Desconto de até 80%
                   </span>
                 </div>
