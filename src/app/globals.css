@@ -157,3 +157,12 @@ img {
   -o-user-drag: none;
   user-drag: none;
 }
+
+/* Previne zoom automático do iOS Safari ao focar em inputs menores que 16px no mobile */
+@media (max-width: 640px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
