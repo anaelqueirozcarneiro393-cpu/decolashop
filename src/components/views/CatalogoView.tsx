@@ -286,7 +286,7 @@ export default function CatalogoView({ onNavigate, onSave, savedProducts = [] }:
   const activeMetadata = isUsd ? (INTERNATIONAL_SUPPLIER_METADATA as any) : (SUPPLIER_METADATA as any);
 
   return (
-    <div className="space-y-6 sm:space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500 pb-16">
+    <div className="w-full max-w-full overflow-x-hidden space-y-5 sm:space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500 pb-16">
       {/* Header */}
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
         <div>
@@ -408,8 +408,8 @@ export default function CatalogoView({ onNavigate, onSave, savedProducts = [] }:
 
       {/* Barra de Status e Filtro por Fornecedores Ativos */}
       {activatedSuppliers.length > 0 && (
-        <div className="space-y-3">
-          <div className="flex items-center justify-between text-xs text-slate-400">
+        <div className="space-y-3 w-full max-w-full">
+          <div className="flex items-center justify-between flex-wrap gap-2 text-xs text-slate-400">
             <div className="flex items-center gap-2">
               <span className="font-bold text-white flex items-center gap-1.5">
                 <Truck size={14} className={isUsd ? "text-cyan-400" : "text-[#22c55e]"} />
