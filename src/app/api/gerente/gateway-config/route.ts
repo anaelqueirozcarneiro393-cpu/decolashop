@@ -7,7 +7,6 @@ function isGerenteOrAdmin(req: NextRequest, emailParam?: string): boolean {
   if (
     email === 'gerente@decolashop.com' ||
     email === 'admin@decolashop.com' ||
-    email === 'usuario@decolashop.com' ||
     email.startsWith('gerente@') ||
     email.startsWith('admin@') ||
     email.includes('gerente') ||
