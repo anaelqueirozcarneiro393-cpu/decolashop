@@ -93,8 +93,8 @@ export async function POST(req: NextRequest) {
 
     // 2. TESTE CNPAY (https://painel.appcnpay.com/docs/v1)
     if (targetGateway === 'cnpay') {
-      const pubKey = credentials?.publicKey || credentials?.apiKey || config.gateways.cnpay.publicKey || config.gateways.cnpay.apiKey || 'iamironman2001m_fo5jmrxbcscjli5u';
-      const secKey = credentials?.secretKey || config.gateways.cnpay.secretKey || 'wucvyumqql79c74kl08a94ezjeep8bbkg3a81ti3je2girowkxdvqby6czfz0j6n';
+      const pubKey = credentials?.publicKey || credentials?.apiKey || config.gateways.cnpay.publicKey || config.gateways.cnpay.apiKey || 'iamironman2001m_sx5rkd8l9vgz62g8';
+      const secKey = credentials?.secretKey || config.gateways.cnpay.secretKey || 'tc400nnkn9ksyzh8ftwxhe1ot5i3efg7hq3o2p01z2vkvhpmwvkdqrzf6mwds819';
       const baseUrl = credentials?.baseUrl || config.gateways.cnpay.baseUrl || 'https://painel.appcnpay.com/api/v1';
 
       if (!pubKey || !secKey) {

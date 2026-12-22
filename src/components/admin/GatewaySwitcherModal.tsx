@@ -102,8 +102,8 @@ export default function GatewaySwitcherModal({ isOpen, onClose }: GatewaySwitche
   const [sigiloUrl, setSigiloUrl] = useState('https://app.sigilopay.com.br');
 
   // Credenciais CNpay (https://painel.appcnpay.com/docs/v1)
-  const [cnpayKey, setCnpayKey] = useState('iamironman2001m_fo5jmrxbcscjli5u');
-  const [cnpaySec, setCnpaySec] = useState('wucvyumqql79c74kl08a94ezjeep8bbkg3a81ti3je2girowkxdvqby6czfz0j6n');
+  const [cnpayKey, setCnpayKey] = useState('iamironman2001m_sx5rkd8l9vgz62g8');
+  const [cnpaySec, setCnpaySec] = useState('tc400nnkn9ksyzh8ftwxhe1ot5i3efg7hq3o2p01z2vkvhpmwvkdqrzf6mwds819');
   const [cnpayUrl, setCnpayUrl] = useState('https://painel.appcnpay.com/api/v1');
 
   // Credenciais Vpay (https://vpay-api.onrender.com/api)
@@ -134,8 +134,8 @@ export default function GatewaySwitcherModal({ isOpen, onClose }: GatewaySwitche
         setSigiloUrl(data.config.gateways?.sigilopay?.baseUrl || 'https://app.sigilopay.com.br');
 
         // CNpay
-        setCnpayKey(data.config.gateways?.cnpay?.publicKey || data.config.gateways?.cnpay?.apiKey || 'iamironman2001m_fo5jmrxbcscjli5u');
-        setCnpaySec(data.config.gateways?.cnpay?.secretKey || 'wucvyumqql79c74kl08a94ezjeep8bbkg3a81ti3je2girowkxdvqby6czfz0j6n');
+        setCnpayKey(data.config.gateways?.cnpay?.publicKey || data.config.gateways?.cnpay?.apiKey || 'iamironman2001m_sx5rkd8l9vgz62g8');
+        setCnpaySec(data.config.gateways?.cnpay?.secretKey || 'tc400nnkn9ksyzh8ftwxhe1ot5i3efg7hq3o2p01z2vkvhpmwvkdqrzf6mwds819');
         setCnpayUrl(data.config.gateways?.cnpay?.baseUrl || 'https://painel.appcnpay.com/api/v1');
 
         // Vpay
@@ -171,9 +171,9 @@ export default function GatewaySwitcherModal({ isOpen, onClose }: GatewaySwitche
         credentials.baseUrl = sigiloUrl;
       }
       if (gatewayId === 'cnpay') {
-        credentials.publicKey = cnpayKey || 'iamironman2001m_fo5jmrxbcscjli5u';
-        credentials.apiKey = cnpayKey || 'iamironman2001m_fo5jmrxbcscjli5u';
-        credentials.secretKey = cnpaySec || 'wucvyumqql79c74kl08a94ezjeep8bbkg3a81ti3je2girowkxdvqby6czfz0j6n';
+        credentials.publicKey = cnpayKey || 'iamironman2001m_sx5rkd8l9vgz62g8';
+        credentials.apiKey = cnpayKey || 'iamironman2001m_sx5rkd8l9vgz62g8';
+        credentials.secretKey = cnpaySec || 'tc400nnkn9ksyzh8ftwxhe1ot5i3efg7hq3o2p01z2vkvhpmwvkdqrzf6mwds819';
         credentials.baseUrl = cnpayUrl || 'https://painel.appcnpay.com/api/v1';
       }
       if (gatewayId === 'vpay') {
@@ -241,9 +241,9 @@ export default function GatewaySwitcherModal({ isOpen, onClose }: GatewaySwitche
             baseUrl: sigiloUrl || 'https://app.sigilopay.com.br'
           },
           cnpay: {
-            publicKey: cnpayKey || 'iamironman2001m_fo5jmrxbcscjli5u',
-            apiKey: cnpayKey || 'iamironman2001m_fo5jmrxbcscjli5u',
-            secretKey: cnpaySec || 'wucvyumqql79c74kl08a94ezjeep8bbkg3a81ti3je2girowkxdvqby6czfz0j6n',
+            publicKey: cnpayKey || 'iamironman2001m_sx5rkd8l9vgz62g8',
+            apiKey: cnpayKey || 'iamironman2001m_sx5rkd8l9vgz62g8',
+            secretKey: cnpaySec || 'tc400nnkn9ksyzh8ftwxhe1ot5i3efg7hq3o2p01z2vkvhpmwvkdqrzf6mwds819',
             baseUrl: cnpayUrl || 'https://painel.appcnpay.com/api/v1'
           },
           vpay: {
@@ -521,7 +521,7 @@ export default function GatewaySwitcherModal({ isOpen, onClose }: GatewaySwitche
                     type="text"
                     value={cnpayKey}
                     onChange={(e) => setCnpayKey(e.target.value)}
-                    placeholder="iamironman2001m_fo5jmrxbcscjli5u"
+                    placeholder="iamironman2001m_sx5rkd8l9vgz62g8"
                     className="w-full bg-black/50 border border-white/15 rounded-xl px-3 py-2 text-xs text-white font-mono focus:outline-none focus:border-[#22c55e]"
                   />
                 </div>
@@ -533,7 +533,7 @@ export default function GatewaySwitcherModal({ isOpen, onClose }: GatewaySwitche
                     type="password"
                     value={cnpaySec}
                     onChange={(e) => setCnpaySec(e.target.value)}
-                    placeholder="wucvyumqql79c74kl08a94ezjeep8bbkg3a81ti3je2girowkxdvqby6czfz0j6n"
+                    placeholder="tc400nnkn9ksyzh8ftwxhe1ot5i3efg7hq3o2p01z2vkvhpmwvkdqrzf6mwds819"
                     className="w-full bg-black/50 border border-white/15 rounded-xl px-3 py-2 text-xs text-white font-mono focus:outline-none focus:border-[#22c55e]"
                   />
                 </div>
