@@ -335,13 +335,15 @@ export default function SigilopayCheckoutModal({
     setTimeout(() => setCopied(false), 3000);
   };
 
-  // Polling automático a cada 3.5s para detectar pagamento Pix instantaneamente
+  // Polling inteligente a cada 12s (prioriza leitura rápida do webhook no Supabase e evita 429 na CNPAY)
   useEffect(() => {
     if (step !== 'pix' || !pixData?.transactionId || !isOpen) return;
 
     let isPolling = true;
+    let backoffUntil = 0;
+
     const interval = setInterval(async () => {
-      if (!isPolling) return;
+      if (!isPolling || Date.now() < backoffUntil) return;
       try {
         const confirmRes = await fetch('/api/sigilopay/confirm-payment', {
           method: 'POST',
@@ -349,7 +351,7 @@ export default function SigilopayCheckoutModal({
           body: JSON.stringify({
             email: email.trim().toLowerCase(),
             name: name.trim(),
-            cpf: cpf.replace(/\D/g, ''),
+            cpf: isNoCpf ? (cpf.trim() || 'EXTERIOR') : cpf.replace(/\D/g, ''),
             phone: phone.replace(/\D/g, ''),
             password: password,
             plan: selectedPlan,
@@ -360,10 +362,19 @@ export default function SigilopayCheckoutModal({
           })
         });
 
+        if (confirmRes.status === 429) {
+          backoffUntil = Date.now() + 30000;
+          return;
+        }
+
         const confirmData = await confirmRes.json();
         if (confirmData.success && isPolling) {
           isPolling = false;
           clearInterval(interval);
+
+          try {
+            syncAffiliatesFromServer();
+          } catch {}
 
           if (selectedBumps && selectedBumps.length > 0) {
             unlockOrderBumpsLocally(selectedBumps);
@@ -398,13 +409,13 @@ export default function SigilopayCheckoutModal({
           onSuccess?.();
         }
       } catch {}
-    }, 3500);
+    }, 12000);
 
     return () => {
       isPolling = false;
       clearInterval(interval);
     };
-  }, [step, pixData?.transactionId, isOpen, email, name, cpf, phone, password, selectedPlan, selectedBumps, totalPrice, onSuccess]);
+  }, [step, pixData?.transactionId, isOpen, email, name, cpf, isNoCpf, phone, password, selectedPlan, selectedBumps, totalPrice, onSuccess]);
 
   // Immediate Account Activation and Auto-Login on "Já Paguei"
   const handleConfirmPayment = async () => {
@@ -845,7 +856,10 @@ export default function SigilopayCheckoutModal({
                     type="text"
                     readOnly
                     value={pixData.qrCodeText}
-                    className="flex-1 bg-[#111726] border border-white/15 rounded-lg py-2 px-2.5 text-[11px] text-slate-300 font-mono select-all focus:outline-none truncate"
+                    onClick={(e) => (e.target as HTMLInputElement).select()}
+                    onFocus={(e) => (e.target as HTMLInputElement).select()}
+                    className="flex-1 bg-[#111726] border border-white/15 rounded-lg py-2 px-2.5 text-[11px] text-slate-300 font-mono select-all focus:outline-none truncate cursor-pointer"
+                    title="Clique para selecionar todo o código Pix"
                   />
                   <button
                     type="button"

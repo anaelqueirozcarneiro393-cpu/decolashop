@@ -69,9 +69,55 @@ export async function POST(req: Request) {
     const gatewayConfig = await getGatewayConfig();
     const gatewayUsed = pendingTx?.gateway || gatewayConfig.activeGateway || 'cnpay';
 
+    // 4.1 FAST-PATH VIA SUPABASE (Evita Rate Limit 429 na CNPAY):
+    // Se o webhook já processou e confirmou esta transação no banco, libera imediatamente sem consultar a API externa.
+    try {
+      const supabasePreCheck = getSupabaseAdmin('next_auth');
+      const [claimTxRes, claimCreditRes, saleRes] = await Promise.all([
+        supabasePreCheck.from('verification_tokens').select('identifier, token').eq('identifier', `claim_tx_${transactionId}`).maybeSingle(),
+        supabasePreCheck.from('verification_tokens').select('identifier, token').eq('identifier', `claim_credits_${transactionId}`).maybeSingle(),
+        supabasePreCheck.from('verification_tokens').select('identifier, token').eq('identifier', `affiliate_sale:${transactionId}`).maybeSingle(),
+      ]);
 
+      if (claimCreditRes.data?.token && claimCreditRes.data.token.toLowerCase().trim() === cleanEmail) {
+        const effPlan = plan || pendingTx?.plan || 'pack_basico';
+        let creditsToAdd = 40;
+        if (effPlan === 'pack_turbo') creditsToAdd = 120;
+        else if (effPlan === 'pack_imperio') creditsToAdd = 350;
+        return NextResponse.json({
+          success: true,
+          paid: true,
+          plan: effPlan,
+          creditsAdded: creditsToAdd,
+          message: `Pagamento confirmado! +${creditsToAdd} créditos adicionados à sua conta.`
+        });
+      }
+
+      if (
+        (claimTxRes.data?.token && claimTxRes.data.token.toLowerCase().trim() === cleanEmail) ||
+        saleRes.data?.token
+      ) {
+        const { data: paidUser } = await supabasePreCheck
+          .from('users')
+          .select('plan')
+          .eq('email', cleanEmail)
+          .maybeSingle();
+
+        if (paidUser?.plan === 'monthly' || paidUser?.plan === 'lifetime') {
+          return NextResponse.json({
+            success: true,
+            paid: true,
+            plan: paidUser.plan,
+            initialCredits: paidUser.plan === 'monthly' ? 30 : 50,
+            transactionId,
+            message: 'Pagamento confirmado via webhook e conta liberada com sucesso!'
+          });
+        }
+      }
+    } catch {}
 
     let isPaid = false;
+    let isRateLimited = false;
     let txStatus = '';
     let txData: any = {};
 
@@ -90,7 +136,9 @@ export async function POST(req: Request) {
             }
           });
 
-          if (!checkRes.ok) {
+          if (checkRes.status === 429) {
+            isRateLimited = true;
+          } else if (!checkRes.ok && transactionId.startsWith('DECOLA-')) {
             checkRes = await fetch(`${baseUrl}/gateway/transactions?clientIdentifier=${encodeURIComponent(transactionId)}`, {
               headers: {
                 'Content-Type': 'application/json',
@@ -98,6 +146,9 @@ export async function POST(req: Request) {
                 'x-secret-key': secKey,
               }
             });
+            if (checkRes.status === 429) {
+              isRateLimited = true;
+            }
           }
 
           if (checkRes.ok) {
@@ -193,6 +244,15 @@ export async function POST(req: Request) {
         paid: false,
         error: 'Erro de comunicação com o gateway bancário. Tente novamente em instantes.'
       }, { status: 502 });
+    }
+
+    if (!isPaid && isRateLimited) {
+      return NextResponse.json({
+        success: false,
+        paid: false,
+        rateLimited: true,
+        error: 'Aguardando confirmação automática do banco (webhook). Aguarde alguns segundos antes de consultar novamente.'
+      }, { status: 429 });
     }
 
     if (!isPaid) {

@@ -251,6 +251,7 @@ export async function POST(req: Request) {
         const baseUrl = gatewayConfig.gateways.cnpay.baseUrl || process.env.CNPAY_BASE_URL || 'https://painel.appcnpay.com/api/v1';
 
         if (pubKey && secKey) {
+          let cnErrorMessage = 'Não foi possível gerar o Pix na CNPAY.';
           try {
             const tomorrow = new Date();
             tomorrow.setDate(tomorrow.getDate() + 1);
@@ -323,24 +324,16 @@ export async function POST(req: Request) {
               }
             } else {
               console.warn('[CNPAY API Error response]:', cnData);
+              cnErrorMessage = cnData?.message || cnData?.error?.message || `Erro CNPAY (${cnRes.status}). Tente novamente em instantes.`;
             }
           } catch (err: any) {
             console.warn('[CNPAY API Error]:', err.message);
+            cnErrorMessage = err.message || cnErrorMessage;
           }
+          return { success: false, gateway: 'cnpay', error: cnErrorMessage };
         }
 
-        // Fallback dinâmico CNpay para contingência
-        const basePix = `00020126580014BR.GOV.BCB.PIX0136${customer.email}520400005303986540${numTotal.toFixed(2)}5802BR5925CNPAY PROCESSAMENTO6009SAO PAULO62070503***6304`;
-        const fallbackPix = `${basePix}${getPixCrc16(basePix)}`;
-        const qrCodeImage = await QRCode.toDataURL(fallbackPix, { margin: 1, width: 320 });
-        return {
-          success: true,
-          gateway: 'cnpay',
-          qrCodeText: fallbackPix,
-          qrCodeImage,
-          transactionId,
-          expiresAt: new Date(Date.now() + 30 * 60000).toISOString()
-        };
+        return { success: false, gateway: 'cnpay', error: 'Chaves da CNPAY não configuradas.' };
       }
 
       // 3. VPAY (https://vpay-api.onrender.com/api)
@@ -530,8 +523,8 @@ export async function POST(req: Request) {
       }
     }
 
-    if (!result.success || !result.qrCodeText) {
-      console.warn(`[GATEWAY FALLBACK] Re-tentando emissão no gateway [${activeGateway}]...`);
+    if ((!result.success || !result.qrCodeText) && !String(result.error || '').includes('429') && !String(result.error || '').toLowerCase().includes('many requests')) {
+      console.warn(`[GATEWAY RETRY] Re-tentando emissão no gateway [${activeGateway}]...`);
       result = await executeGateway(activeGateway || 'cnpay');
     }
 

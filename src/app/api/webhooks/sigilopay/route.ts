@@ -3,6 +3,7 @@ import { getSupabaseAdmin, saveVerificationToken } from "@/lib/supabaseAdmin";
 import { validateAndSanitizePayload, isValidEmail } from "@/lib/security";
 import { dbRecordSale, dbGetPendingPix, dbGetLeadAffiliate, dbBindLead, dbGetAffiliates, dbGetSales, resolveAffiliateCode } from "@/lib/affiliateDb";
 import { recordPaidWithdrawalFee } from "@/lib/withdrawalFeesStore";
+import { getGatewayConfig } from "@/lib/gatewayConfig";
 
 export const dynamic = 'force-dynamic';
 
@@ -21,28 +22,53 @@ export async function POST(req: Request) {
 
     console.log("🔥 [WEBHOOK SIGILOPAY RECEBIDO] 🔥", JSON.stringify(body, null, 2));
 
+    // Extração resiliente para payloads CNPAY e SigiloPay
+    const txObj = body.transaction || body.data?.transaction || body.data || body;
+    const client = body.client || body.customer || body.payer || txObj?.client || body.data?.client || body.data?.customer || {};
+    const status = String(
+      body.status ||
+      body.event ||
+      body.type ||
+      txObj?.status ||
+      body.data?.status ||
+      ""
+    ).toUpperCase();
+
+    let transactionId =
+      body.transactionId ||
+      body.id ||
+      body.transaction?.id ||
+      body.data?.id ||
+      body.data?.transactionId ||
+      body.data?.transaction?.id ||
+      body.order?.id ||
+      body.clientIdentifier ||
+      body.data?.clientIdentifier ||
+      body.identifier ||
+      body.transaction?.identifier ||
+      null;
+
+    let email = (client.email || body.email || txObj?.email || body.data?.email || "").toLowerCase().trim();
+
     // Registro do último webhook recebido (lido por /api/health/supabase)
     saveVerificationToken('system:last_sigilopay_webhook', JSON.stringify({
       at: new Date().toISOString(),
-      status: body.status || body.event || body.type || body.data?.status || null,
-      transactionId: body.transactionId || body.id || body.data?.id || body.identifier || null
+      status: status || null,
+      event: body.event || body.type || null,
+      transactionId: transactionId || null
     })).catch(() => {});
 
-    // Extract customer & order details (SigiloPay payload structure)
-    const client = body.client || body.customer || body.payer || body.data?.client || body.data?.customer || {};
-    const status = (body.status || body.event || body.type || body.data?.status || "").toUpperCase();
-    let transactionId = 
-      body.transactionId || 
-      body.id || 
-      body.data?.id || 
-      body.data?.transactionId ||
-      body.transaction?.id ||
-      body.data?.transaction?.id ||
-      body.clientIdentifier || 
-      body.data?.clientIdentifier ||
-      body.identifier;
+    // Ignora eventos de criação/pendência imediatamente sem gastar cota de API do gateway
+    const isCreatedOnly =
+      status === 'TRANSACTION_CREATED' ||
+      status === 'CREATED' ||
+      status === 'PENDING' ||
+      status === 'WAITING_PAYMENT';
+    const hasPaidTimestamp = Boolean(body.payedAt || txObj?.payedAt || body.paidAt);
 
-    let email = (client.email || body.email || body.data?.email || "").toLowerCase().trim();
+    if (isCreatedOnly && !hasPaidTimestamp) {
+      return NextResponse.json({ success: true, message: `Evento ${status} registrado (aguardando pagamento)` }, { status: 200 });
+    }
 
     // Check pending transaction registry in Supabase for fallback data (by TxId and by Email)
     let pendingLocal = transactionId ? await dbGetPendingPix(transactionId) : null;
@@ -55,59 +81,84 @@ export async function POST(req: Request) {
       if (!email && pendingLocal.email) email = pendingLocal.email.toLowerCase().trim();
     }
 
-    // Direct gateway query if transactionId is available for 100% authoritative amounts
-    let gatewayAmount = Number(body.amount || body.chargeAmount || body.value || body.data?.amount || body.data?.chargeAmount || body.transaction?.amount || 0);
-    // Status confirmado direto na SigiloPay (o status do corpo do webhook não é confiável)
+    const gatewayConfig = await getGatewayConfig();
+    const targetGateway = pendingLocal?.gateway || gatewayConfig.activeGateway || 'cnpay';
+
+    // Direct gateway query for authoritative amounts/status (respeitando o gateway correto sem spam de retry 429)
+    let gatewayAmount = Number(
+      body.amount ||
+      body.chargeAmount ||
+      body.value ||
+      txObj?.amount ||
+      txObj?.chargeAmount ||
+      body.data?.amount ||
+      body.data?.chargeAmount ||
+      0
+    );
     let gatewayStatus: string | null = null;
-    const idsToCheck = Array.from(new Set([transactionId, pendingLocal?.transactionId].filter(Boolean)));
-    for (const txId of idsToCheck) {
+
+    if (transactionId) {
       try {
-        const sigiloPublicKey = process.env.SIGILOPAY_PUBLIC_KEY || 'kaiofredy2908_1cmq6fd3bmq2s24u';
-        const sigiloSecretKey = process.env.SIGILOPAY_SECRET_KEY || 'tzlk0xxe8t4dybi2t0o1udw1ckczp01a4a9hbgptalozcan5hh0r59qw41seo3ze';
-        const sigiloBaseUrl = process.env.SIGILOPAY_BASE_URL || 'https://app.sigilopay.com.br';
-        const lookup = () => fetch(`${sigiloBaseUrl}/api/v1/gateway/transactions?id=${encodeURIComponent(txId as string)}`, {
-          headers: { 'x-public-key': sigiloPublicKey, 'x-secret-key': sigiloSecretKey }
-        });
-        let checkRes = await lookup();
-        if (checkRes.status === 429) {
-          // SigiloPay limitou as requisições: espera e tenta de novo antes de desistir
-          await new Promise((r) => setTimeout(r, 2000));
-          checkRes = await lookup();
-        }
-        if (checkRes.ok) {
-          const apiTx = await checkRes.json();
-          const apiAmt = Number(apiTx.amount || apiTx.chargeAmount || 0);
-          if (apiAmt > 0) gatewayAmount = apiAmt;
-          gatewayStatus = String(apiTx.status || '').toUpperCase() || (apiTx.payedAt ? 'PAID' : null);
-          if (gatewayStatus) break;
+        if (targetGateway === 'cnpay') {
+          const pubKey = gatewayConfig.gateways.cnpay.publicKey || gatewayConfig.gateways.cnpay.apiKey || process.env.CNPAY_PUBLIC_KEY || 'iamironman2001m_sx5rkd8l9vgz62g8';
+          const secKey = gatewayConfig.gateways.cnpay.secretKey || process.env.CNPAY_SECRET_KEY || 'tc400nnkn9ksyzh8ftwxhe1ot5i3efg7hq3o2p01z2vkvhpmwvkdqrzf6mwds819';
+          const baseUrl = gatewayConfig.gateways.cnpay.baseUrl || process.env.CNPAY_BASE_URL || 'https://painel.appcnpay.com/api/v1';
+          const checkRes = await fetch(`${baseUrl}/gateway/transactions?id=${encodeURIComponent(String(transactionId))}`, {
+            headers: { 'Content-Type': 'application/json', 'x-public-key': pubKey, 'x-secret-key': secKey }
+          });
+          if (checkRes.ok) {
+            const apiTx = await checkRes.json();
+            const apiAmt = Number(apiTx.amount || apiTx.chargeAmount || 0);
+            if (apiAmt > 0) gatewayAmount = apiAmt;
+            gatewayStatus = String(apiTx.status || '').toUpperCase() || (apiTx.payedAt ? 'PAID' : null);
+          }
+        } else if (targetGateway === 'sigilopay') {
+          const sigiloPublicKey = gatewayConfig.gateways.sigilopay.publicKey || process.env.SIGILOPAY_PUBLIC_KEY || 'kaiofredy2908_1cmq6fd3bmq2s24u';
+          const sigiloSecretKey = gatewayConfig.gateways.sigilopay.secretKey || process.env.SIGILOPAY_SECRET_KEY || 'tzlk0xxe8t4dybi2t0o1udw1ckczp01a4a9hbgptalozcan5hh0r59qw41seo3ze';
+          const sigiloBaseUrl = gatewayConfig.gateways.sigilopay.baseUrl || process.env.SIGILOPAY_BASE_URL || 'https://app.sigilopay.com.br';
+          const checkRes = await fetch(`${sigiloBaseUrl}/api/v1/gateway/transactions?id=${encodeURIComponent(String(transactionId))}`, {
+            headers: { 'x-public-key': sigiloPublicKey, 'x-secret-key': sigiloSecretKey }
+          });
+          if (checkRes.ok) {
+            const apiTx = await checkRes.json();
+            const apiAmt = Number(apiTx.amount || apiTx.chargeAmount || 0);
+            if (apiAmt > 0) gatewayAmount = apiAmt;
+            gatewayStatus = String(apiTx.status || '').toUpperCase() || (apiTx.payedAt ? 'PAID' : null);
+          }
         }
       } catch {}
     }
 
-    let affiliateCode = 
-      body.metadata?.affiliateCode || 
-      body.metadata?.affiliate_code || 
-      body.data?.metadata?.affiliateCode || 
+    let affiliateCode =
+      body.metadata?.affiliateCode ||
+      body.metadata?.affiliate_code ||
+      txObj?.metadata?.affiliateCode ||
+      body.data?.metadata?.affiliateCode ||
       body.data?.metadata?.affiliate_code ||
-      body.affiliateCode || 
-      pendingLocal?.affiliateCode || 
+      body.affiliateCode ||
+      pendingLocal?.affiliateCode ||
       null;
 
-    // Detect plan strictly: if paid amount <= 130, it is 100% monthly (R$ 89,90)
-    let plan = body.metadata?.plan || pendingLocal?.plan;
-    if (plan !== 'bumps_only' && plan !== 'taxa_antecipacao' && gatewayAmount > 0) {
-      if (gatewayAmount <= 130) {
+    // Preserva o tipo exato do plano (nunca sobrescreve créditos, taxa ou bumps_only como mensal!)
+    let plan = pendingLocal?.plan || body.metadata?.plan || txObj?.metadata?.plan;
+    const isSpecialPlan =
+      plan === 'bumps_only' ||
+      plan === 'taxa_antecipacao' ||
+      (typeof plan === 'string' && (plan.startsWith('pack_') || plan === 'creditos_ia' || plan === 'ai_credits'));
+
+    if (!isSpecialPlan && gatewayAmount > 0) {
+      if (gatewayAmount >= 70 && gatewayAmount <= 130) {
         plan = 'monthly';
       } else if (gatewayAmount >= 160) {
         plan = 'lifetime';
       }
     }
-    if (!plan) plan = 'monthly'; // Safe default
+    if (!plan) plan = 'monthly';
 
-    let bumps = body.items || body.metadata?.bumps || pendingLocal?.bumps || [];
-    let total = gatewayAmount > 0 
-      ? gatewayAmount 
-      : Number(body.amount || body.total || pendingLocal?.total || (plan === 'monthly' ? 89.90 : 179.90));
+    let bumps = body.metadata?.bumps || txObj?.metadata?.bumps || pendingLocal?.bumps || [];
+    let total = gatewayAmount > 0
+      ? gatewayAmount
+      : Number(body.amount || txObj?.amount || body.total || pendingLocal?.total || (plan === 'monthly' ? 89.90 : 179.90));
     let customerName = client.name || pendingLocal?.name;
     let customerPhone = client.phone || pendingLocal?.phone;
     let customerCpf = client.document || pendingLocal?.cpf;
@@ -368,6 +419,16 @@ async function processApproval(options: {
       }, { onConflict: 'email' });
 
     if (upsertErr) throw upsertErr;
+
+    if (transactionId && finalPlan !== 'taxa_antecipacao' && finalPlan !== 'bumps_only') {
+      try {
+        await supabase.from('verification_tokens').insert({
+          identifier: `claim_tx_${transactionId}`,
+          token: email,
+          expires: new Date('2099-01-01').toISOString()
+        });
+      } catch {}
+    }
 
     console.log(`[SigiloPay Webhook] Usuário pago ${email} registrado/atualizado no plano ${finalPlan}! (Senha preservada)`);
   } catch (dbErr) {
